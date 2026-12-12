@@ -23,9 +23,10 @@ jobs:
       - name: Restore NuGet packages (boost)
         run: nuget restore src\FLHook.sln -PackagesDirectory src\packages
 
+      # Building autobuy also builds its project references: FLHook core and hookext.
       - name: Build FLHook core, hookext and autobuy (Release|Win32)
         shell: cmd
-        run: msbuild src\FLHook.sln "/t:Source\FLHook;Tool_Plugins\HookExtension_Plugin;Public_Plugins\autobuy" /p:Configuration=Release /p:Platform=Win32 /m /v:minimal
+        run: msbuild "src\Plugins\Public\autobuy\Autobuy.vcxproj" /p:Configuration=Release /p:Platform=Win32 "/p:SolutionDir=%GITHUB_WORKSPACE%\src\\" /m /v:minimal
 
       - name: Collect DLLs
         shell: pwsh
