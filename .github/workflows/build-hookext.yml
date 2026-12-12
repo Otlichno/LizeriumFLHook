@@ -1,0 +1,46 @@
+name: Build ahookext + autobuy
+
+on:
+  push:
+    branches: [ci/build-hookext]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - uses: nuget/setup-nuget@v2
+
+      - name: Create output folders the post-build copy steps expect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src\Binaries\bin-vc14\flhook_plugins\public | Out-Null
+
+      - name: Restore NuGet packages (boost)
+        run: nuget restore src\FLHook.sln -PackagesDirectory src\packages
+
+      - name: Build FLHook core, hookext and autobuy (Release|Win32)
+        run: >
+          msbuild src\FLHook.sln
+          /t:FLHook;HookExtension_Plugin;autobuy
+          /p:Configuration=Release /p:Platform=Win32
+          /m /v:minimal
+
+      - name: Collect DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Get-ChildItem -Recurse -Path src -Include ahookext.dll,autobuy.dll,FLHook.dll |
+            Where-Object { $_.FullName -match '\\Release\\' } |
+            ForEach-Object { Write-Host $_.FullName; Copy-Item $_.FullName out\ -Force }
+          Get-ChildItem out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flhook-hookext-autobuy
+          path: out/*.dll
+          if-no-files-found: error
