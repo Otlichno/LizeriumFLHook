@@ -24,11 +24,8 @@ jobs:
         run: nuget restore src\FLHook.sln -PackagesDirectory src\packages
 
       - name: Build FLHook core, hookext and autobuy (Release|Win32)
-        run: >
-          msbuild src\FLHook.sln
-          /t:FLHook;HookExtension_Plugin;autobuy
-          /p:Configuration=Release /p:Platform=Win32
-          /m /v:minimal
+        shell: cmd
+        run: msbuild src\FLHook.sln "/t:Source\FLHook;Tool_Plugins\HookExtension_Plugin;Public_Plugins\autobuy" /p:Configuration=Release /p:Platform=Win32 /m /v:minimal
 
       - name: Collect DLLs
         shell: pwsh
